@@ -1,0 +1,27 @@
+<launch>
+  <!-- 启动 mavros（修改 fcu_url 为 PX4 SITL 的端口） -->
+  <include file="$(find mavros)/launch/px4.launch">
+    <arg name="fcu_url" value="udp://:14540@localhost:14540"/>
+  </include>
+
+  <!-- 发布 UDP 视频流（独立节点，负责把外部 UDP 流解码并发布为 /downward_camera/image_raw） -->
+  <node name="udp_image_publisher" pkg="px4_offboard_vision" type="udp_image_publisher.py" output="screen">
+    <param name="udp_port" value="5601" />
+    <param name="width" value="640" />
+    <param name="height" value="480" />
+    <param name="frame_id" value="downward_camera" />
+  </node>
+
+  <!-- 启动视觉+offboard 控制节点（只订阅 /downward_camera/image_raw） -->
+  <node name="offboard_vision_node" pkg="px4_offboard_vision" type="offboard_vision_node.py" output="screen">
+    <param name="takeoff_alt" value="4.0" />
+    <param name="cruise_speed" value="1.0" />
+
+    <!-- 注意：udp_capture 已禁用，使用独立的 udp_image_publisher 节点 -->
+    <param name="udp_capture" value="false" />
+
+    <!-- 调试/可视化参数 -->
+    <param name="debug_image" value="true" />
+    <param name="publish_mask" value="true" />
+  </node>
+</launch>
